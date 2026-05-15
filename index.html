@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Active Directory — User Management Console</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;
+  --surface:#181c27;
+  --surface2:#1e2333;
+  --surface3:#252b3d;
+  --border:#2a3050;
+  --border2:#3a4368;
+  --text:#e8ecf4;
+  --text2:#8b93b0;
+  --text3:#4a5278;
+  --accent:#4f8ef7;
+  --accent2:#3d7ae8;
+  --green:#22c55e;
+  --green-dark:#15803d;
+  --green-bg:rgba(34,197,94,0.1);
+  --red:#ef4444;
+  --red-dark:#991b1b;
+  --red-bg:rgba(239,68,68,0.1);
+  --amber:#f59e0b;
+  --amber-bg:rgba(245,158,11,0.1);
+  --blue-bg:rgba(79,142,247,0.1);
+  --radius:6px;
+  --radius-lg:10px;
+}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:13px;}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* layout */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* sidebar */
+.sidebar{width:210px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-brand{padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.brand-icon{width:32px;height:32px;background:var(--accent2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.brand-name{font-size:13px;font-weight:600;color:var(--text);line-height:1.2}
+.brand-sub{font-size:10px;color:var(--text3);margin-top:1px;font-family:'IBM Plex Mono',monospace}
+
+.nav-section{padding:10px 0 4px}
+.nav-label{font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;padding:0 14px 5px;font-family:'IBM Plex Mono',monospace}
+.nav-item{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12px;color:var(--text2);cursor:pointer;transition:all 0.12s;border-left:2px solid transparent}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--surface2);color:var(--accent);border-left-color:var(--accent);font-weight:500}
+.nav-item .ni{font-size:14px;width:16px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--surface3);color:var(--text2);font-size:10px;padding:1px 6px;border-radius:10px;font-family:'IBM Plex Mono',monospace}
+
+.sidebar-stats{margin:auto 0 0;padding:14px;border-top:1px solid var(--border)}
+.ss-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+.ss-label{font-size:11px;color:var(--text3)}
+.ss-val{font-size:11px;font-family:'IBM Plex Mono',monospace;font-weight:500}
+.ss-val.green{color:var(--green)}
+.ss-val.red{color:var(--red)}
+.ss-val.amber{color:var(--amber)}
+
+/* main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* topbar */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.topbar-path{font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--text3);flex:1}
+.topbar-path span{color:var(--text2)}
+.topbar-path .cur{color:var(--accent)}
+.search-wrap{position:relative}
+.search-wrap .si{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:13px;pointer-events:none}
+.search-wrap input{padding:6px 10px 6px 30px;border:1px solid var(--border);border-radius:var(--radius);font-size:12px;font-family:'IBM Plex Mono',monospace;background:var(--surface2);color:var(--text);width:200px;outline:none;transition:border-color .15s,box-shadow .15s}
+.search-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.12)}
+.search-wrap input::placeholder{color:var(--text3)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:var(--radius);font-size:12px;font-weight:500;font-family:'IBM Plex Sans',sans-serif;cursor:pointer;transition:all .12s;border:1px solid transparent;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent2)}
+.btn-primary:hover{background:var(--accent2)}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-ghost{background:transparent;color:var(--text2);border-color:var(--border)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+.btn-danger{background:var(--red-bg);color:var(--red);border-color:rgba(239,68,68,.2)}
+.btn-danger:hover{background:rgba(239,68,68,.2)}
+.btn-success{background:var(--green-bg);color:var(--green);border-color:rgba(34,197,94,.2)}
+.btn-success:hover{background:rgba(34,197,94,.2)}
+.btn-amber{background:var(--amber-bg);color:var(--amber);border-color:rgba(245,158,11,.2)}
+.btn-amber:hover{background:rgba(245,158,11,.2)}
+
+/* content */
+.content{flex:1;overflow-y:auto;padding:18px}
+
+/* ou-bar */
+.ou-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.ou-chip{display:flex;align-items:center;gap:5px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;font-size:11px;color:var(--text2);cursor:pointer;transition:all .12s;background:var(--surface)}
+.ou-chip:hover{border-color:var(--border2);color:var(--text)}
+.ou-chip.active{background:var(--blue-bg);border-color:var(--accent);color:var(--accent);font-weight:500}
+.ou-chip .dot{width:6px;height:6px;border-radius:50%}
+
+/* table */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.table-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.table-header h3{font-size:13px;font-weight:600;flex:1}
+.table-header .count{font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;padding:9px 14px;text-align:left;background:var(--surface2);border-bottom:1px solid var(--border);font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+tbody tr.selected{background:var(--blue-bg)}
+tbody td{padding:10px 14px;font-size:12px;vertical-align:middle}
+
+.user-cell{display:flex;align-items:center;gap:10px}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;font-family:'IBM Plex Mono',monospace}
+.user-name{font-size:12px;font-weight:500;color:var(--text)}
+.user-upn{font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-top:1px}
+
+.status-dot{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-green{background:var(--green)}
+.dot-red{background:var(--red)}
+.dot-amber{background:var(--amber)}
+.dot-gray{background:var(--text3)}
+
+.tag{display:inline-flex;align-items:center;font-size:10px;padding:2px 8px;border-radius:4px;font-weight:500;white-space:nowrap}
+.tag-admin{background:rgba(245,158,11,.12);color:var(--amber);border:1px solid rgba(245,158,11,.2)}
+.tag-user{background:var(--blue-bg);color:var(--accent);border:1px solid rgba(79,142,247,.2)}
+.tag-svc{background:rgba(168,85,247,.1);color:#a855f7;border:1px solid rgba(168,85,247,.2)}
+.tag-disabled{background:var(--surface3);color:var(--text3);border:1px solid var(--border)}
+
+.mono{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2)}
+
+/* detail panel */
+.detail{width:300px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.detail-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:8px;font-size:12px}
+.detail-empty .de-icon{font-size:32px;opacity:.3}
+
+.dp-header{padding:16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.dp-avatar-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.dp-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex-shrink:0;font-family:'IBM Plex Mono',monospace}
+.dp-name{font-size:14px;font-weight:600}
+.dp-upn{font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-top:2px}
+.dp-badges{display:flex;gap:5px;flex-wrap:wrap}
+
+.dp-body{padding:14px 16px;overflow-y:auto;flex:1}
+.dp-section{margin-bottom:16px}
+.dp-sec-title{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;font-family:'IBM Plex Mono',monospace}
+.dp-field{display:flex;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--border)}
+.dp-field:last-child{border-bottom:none}
+.dp-key{font-size:11px;color:var(--text3);flex-shrink:0;margin-right:10px}
+.dp-val{font-size:11px;color:var(--text);text-align:right;font-family:'IBM Plex Mono',monospace;word-break:break-all}
+
+.group-chip{display:inline-flex;align-items:center;font-size:10px;padding:2px 8px;border-radius:4px;background:var(--surface3);color:var(--text2);border:1px solid var(--border);margin:2px;font-family:'IBM Plex Mono',monospace}
+
+.dp-actions{padding:12px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.dp-actions-row{display:flex;gap:6px}
+
+/* log panel */
+.log-panel{background:var(--surface);border-top:1px solid var(--border);height:140px;display:flex;flex-direction:column;flex-shrink:0}
+.log-header{padding:6px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.log-header h4{font-size:11px;font-weight:500;color:var(--text2);font-family:'IBM Plex Mono',monospace;flex:1}
+.log-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.log-body{flex:1;overflow-y:auto;padding:6px 16px;font-family:'IBM Plex Mono',monospace;font-size:11px}
+.log-line{padding:2px 0;color:var(--text2);display:flex;gap:10px}
+.log-time{color:var(--text3);flex-shrink:0}
+.log-line.success .log-msg{color:var(--green)}
+.log-line.error .log-msg{color:var(--red)}
+.log-line.warn .log-msg{color:var(--amber)}
+.log-line.info .log-msg{color:var(--accent)}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(3px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);box-shadow:0 20px 60px rgba(0,0,0,.5);padding:22px;width:460px;max-width:95vw;animation:slideUp .18s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-hdr h3{font-size:14px;font-weight:600}
+.modal-close{width:26px;height:26px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;cursor:pointer;color:var(--text2);font-size:14px;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.modal-close:hover{background:var(--surface3)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;font-family:'IBM Plex Mono',monospace}
+.field input,.field select,.field textarea{padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:12px;font-family:'IBM Plex Mono',monospace;background:var(--surface2);color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.1)}
+.field input::placeholder,.field textarea::placeholder{color:var(--text3)}
+.field select option{background:var(--surface2)}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+/* pw modal */
+.pw-display{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;font-family:'IBM Plex Mono',monospace;font-size:16px;letter-spacing:.15em;color:var(--accent);text-align:center;margin:14px 0;display:flex;align-items:center;justify-content:space-between}
+
+/* toast */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:9px 16px;font-size:12px;font-family:'IBM Plex Mono',monospace;box-shadow:0 4px 20px rgba(0,0,0,.4);opacity:0;transform:translateY(6px);transition:all .2s;z-index:200;display:flex;align-items:center;gap:8px;max-width:340px}
+.toast.show{opacity:1;transform:none}
+.toast.success{border-color:rgba(34,197,94,.3);color:var(--green)}
+.toast.error{border-color:rgba(239,68,68,.3);color:var(--red)}
+.toast.info{border-color:rgba(79,142,247,.3);color:var(--accent)}
+.toast.warn{border-color:rgba(245,158,11,.3);color:var(--amber)}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🗂️</div>
+      <div>
+        <div class="brand-name">AD Manager</div>
+        <div class="brand-sub">corp.local</div>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Console</div>
+      <div class="nav-item active" onclick="setView('users',this)"><span class="ni">👥</span> Users <span class="nav-badge" id="nb-users">12</span></div>
+      <div class="nav-item" onclick="setView('groups',this)"><span class="ni">🏷️</span> Groups <span class="nav-badge">6</span></div>
+      <div class="nav-item" onclick="setView('computers',this)"><span class="ni">🖥️</span> Computers <span class="nav-badge">8</span></div>
+      <div class="nav-item" onclick="setView('log',this)"><span class="ni">📋</span> Audit Log</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Actions</div>
+      <div class="nav-item" onclick="openNewUser()"><span class="ni">➕</span> New User</div>
+      <div class="nav-item" onclick="bulkEnable()"><span class="ni">✅</span> Bulk Enable</div>
+      <div class="nav-item" onclick="bulkDisable()"><span class="ni">🚫</span> Bulk Disable</div>
+      <div class="nav-item" onclick="exportCSV()"><span class="ni">⬇️</span> Export CSV</div>
+    </div>
+
+    <div class="sidebar-stats">
+      <div class="ss-row"><span class="ss-label">Enabled users</span><span class="ss-val green" id="ss-enabled">—</span></div>
+      <div class="ss-row"><span class="ss-label">Disabled</span><span class="ss-val red" id="ss-disabled">—</span></div>
+      <div class="ss-row"><span class="ss-label">Locked out</span><span class="ss-val amber" id="ss-locked">—</span></div>
+      <div class="ss-row"><span class="ss-label">Admins</span><span class="ss-val" id="ss-admins">—</span></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-path">corp.local › <span>Users</span> › <span class="cur" id="ou-label">All OUs</span></div>
+      <div class="search-wrap">
+        <span class="si">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search users…" oninput="renderUsers()">
+      </div>
+      <button class="btn btn-primary" onclick="openNewUser()">+ New User</button>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div class="content" id="mainContent" style="flex:1;overflow-y:auto">
+        <!-- OU filter -->
+        <div class="ou-bar" id="ouBar">
+          <span style="font-size:11px;color:var(--text3);margin-right:2px;">OU:</span>
+          <div class="ou-chip active" onclick="setOU('all',this)"><div class="dot dot-green"></div> All OUs</div>
+          <div class="ou-chip" onclick="setOU('IT',this)"><div class="dot" style="background:#4f8ef7"></div> IT</div>
+          <div class="ou-chip" onclick="setOU('Finance',this)"><div class="dot" style="background:#a855f7"></div> Finance</div>
+          <div class="ou-chip" onclick="setOU('HR',this)"><div class="dot" style="background:#f59e0b"></div> HR</div>
+          <div class="ou-chip" onclick="setOU('Sales',this)"><div class="dot" style="background:#22c55e"></div> Sales</div>
+          <div class="ou-chip" onclick="setOU('Service Accounts',this)"><div class="dot dot-gray"></div> Service Accounts</div>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-header">
+            <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" style="margin-right:4px;accent-color:var(--accent)">
+            <h3>Directory Users</h3>
+            <span class="count" id="userCount">12 objects</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:30px"></th>
+                <th>Display Name</th>
+                <th>UPN</th>
+                <th>OU</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Last Logon</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="userTable"></tbody>
+          </table>
+          <div id="emptyState" style="display:none;text-align:center;padding:40px;color:var(--text3);font-size:12px">No users found</div>
+        </div>
+      </div>
+
+      <!-- Audit Log -->
+      <div class="log-panel">
+        <div class="log-header">
+          <div class="log-dot"></div>
+          <h4>Audit Log — Live Activity</h4>
+          <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button>
+        </div>
+        <div class="log-body" id="logBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Panel -->
+  <aside class="detail" id="detailPanel">
+    <div class="detail-empty">
+      <div class="de-icon">👤</div>
+      <p>Select a user to view details</p>
+    </div>
+  </aside>
+</div>
+
+<!-- New/Edit User Modal -->
+<div class="modal-bg" id="userModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3 id="modalTitle">New User</h3>
+      <button class="modal-close" onclick="closeModal('userModal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>First Name *</label><input type="text" id="f-first" placeholder="John"></div>
+      <div class="field"><label>Last Name *</label><input type="text" id="f-last" placeholder="Smith"></div>
+      <div class="field full"><label>Display Name</label><input type="text" id="f-display" placeholder="Auto-generated"></div>
+      <div class="field full"><label>UPN (username@domain)</label><input type="text" id="f-upn" placeholder="j.smith@corp.local"></div>
+      <div class="field"><label>Department / OU</label>
+        <select id="f-ou">
+          <option>IT</option><option>Finance</option><option>HR</option><option>Sales</option><option>Service Accounts</option>
+        </select>
+      </div>
+      <div class="field"><label>Account Type</label>
+        <select id="f-type">
+          <option value="user">Standard User</option>
+          <option value="admin">Administrator</option>
+          <option value="svc">Service Account</option>
+        </select>
+      </div>
+      <div class="field"><label>Job Title</label><input type="text" id="f-title" placeholder="IT Support Specialist"></div>
+      <div class="field"><label>Phone</label><input type="text" id="f-phone" placeholder="+965 xxxx xxxx"></div>
+      <div class="field full"><label>Groups (comma separated)</label><input type="text" id="f-groups" placeholder="Domain Users, VPN Users"></div>
+      <div class="field full" id="pwField">
+        <label>Initial Password</label>
+        <input type="text" id="f-pw" placeholder="Leave blank to auto-generate">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('userModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()" id="saveBtn">Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal-bg" id="pwModal">
+  <div class="modal" style="width:360px">
+    <div class="modal-hdr">
+      <h3>🔑 Reset Password</h3>
+      <button class="modal-close" onclick="closeModal('pwModal')">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--text2)">New password for <strong id="pw-for" style="color:var(--text)"></strong></p>
+    <div class="pw-display">
+      <span id="pw-gen">—</span>
+      <button class="btn btn-ghost btn-sm" onclick="genPassword()">↻ New</button>
+    </div>
+    <div class="field" style="margin-bottom:8px">
+      <label>Or enter custom password</label>
+      <input type="text" id="pw-custom" placeholder="Min 8 chars, upper, lower, number, symbol">
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer;margin-top:8px">
+      <input type="checkbox" id="pw-mustchange" checked style="accent-color:var(--accent)">
+      User must change password at next logon
+    </label>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('pwModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="applyReset()">Apply Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const colors = ['#4f8ef7','#a855f7','#22c55e','#f59e0b','#ef4444','#06b6d4','#ec4899'];
+function avatarColor(name){ let h=0; for(let c of name) h=(h*31+c.charCodeAt(0))%colors.length; return colors[h]; }
+function initials(name){ return name.split(' ').map(p=>p[0]).join('').slice(0,2).toUpperCase(); }
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function fmtTime(){ return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+
+let users = [
+  {id:1,first:'Ahmed',last:'Al-Rashid',display:'Ahmed Al-Rashid',upn:'a.alrashid@corp.local',ou:'IT',type:'admin',title:'IT Manager',phone:'+965 9900 1122',groups:['Domain Admins','IT Staff','VPN Users'],status:'enabled',locked:false,lastLogon:'Today 08:41',pwExpiry:'45 days',created:'2023-01-15'},
+  {id:2,first:'Sara',last:'Mohammed',display:'Sara Mohammed',upn:'s.mohammed@corp.local',ou:'IT',type:'user',title:'IT Support Specialist',phone:'+965 9900 2233',groups:['Domain Users','IT Staff','VPN Users'],status:'enabled',locked:false,lastLogon:'Today 09:12',pwExpiry:'30 days',created:'2023-03-10'},
+  {id:3,first:'Khalid',last:'Nasser',display:'Khalid Nasser',upn:'k.nasser@corp.local',ou:'Finance',type:'user',title:'Financial Analyst',phone:'+965 9900 3344',groups:['Domain Users','Finance Team'],status:'enabled',locked:true,lastLogon:'Yesterday 16:30',pwExpiry:'12 days',created:'2022-08-22'},
+  {id:4,first:'Fatima',last:'Hassan',display:'Fatima Hassan',upn:'f.hassan@corp.local',ou:'HR',type:'user',title:'HR Coordinator',phone:'+965 9900 4455',groups:['Domain Users','HR Team'],status:'enabled',locked:false,lastLogon:'Today 07:55',pwExpiry:'60 days',created:'2023-05-01'},
+  {id:5,first:'Omar',last:'Khalil',display:'Omar Khalil',upn:'o.khalil@corp.local',ou:'Sales',type:'user',title:'Sales Executive',phone:'+965 9900 5566',groups:['Domain Users','Sales Team','VPN Users'],status:'disabled',locked:false,lastLogon:'3 weeks ago',pwExpiry:'Expired',created:'2021-11-30'},
+  {id:6,first:'Layla',last:'Al-Sayed',display:'Layla Al-Sayed',upn:'l.alsayed@corp.local',ou:'Finance',type:'admin',title:'CFO',phone:'+965 9900 6677',groups:['Domain Admins','Finance Team','Executive'],status:'enabled',locked:false,lastLogon:'Today 10:02',pwExpiry:'90 days',created:'2020-06-15'},
+  {id:7,first:'Yousef',last:'Ibrahim',display:'Yousef Ibrahim',upn:'y.ibrahim@corp.local',ou:'IT',type:'user',title:'Network Engineer',phone:'+965 9900 7788',groups:['Domain Users','IT Staff','Network Admins'],status:'enabled',locked:false,lastLogon:'Today 08:00',pwExpiry:'22 days',created:'2023-07-18'},
+  {id:8,first:'Noor',last:'Al-Mansouri',display:'Noor Al-Mansouri',upn:'n.almansouri@corp.local',ou:'HR',type:'user',title:'Talent Acquisition',phone:'+965 9900 8899',groups:['Domain Users','HR Team'],status:'enabled',locked:false,lastLogon:'Yesterday 14:15',pwExpiry:'55 days',created:'2024-01-09'},
+  {id:9,first:'Faisal',last:'Al-Mutairi',display:'Faisal Al-Mutairi',upn:'f.almutairi@corp.local',ou:'Sales',type:'user',title:'Regional Manager',phone:'+965 9900 9900',groups:['Domain Users','Sales Team','Managers'],status:'disabled',locked:false,lastLogon:'1 month ago',pwExpiry:'Expired',created:'2021-04-20'},
+  {id:10,first:'Maha',last:'Jassim',display:'Maha Jassim',upn:'m.jassim@corp.local',ou:'IT',type:'admin',title:'Systems Administrator',phone:'+965 9901 1010',groups:['Domain Admins','IT Staff','Server Admins'],status:'enabled',locked:false,lastLogon:'Today 09:45',pwExpiry:'80 days',created:'2022-03-07'},
+  {id:11,first:'svc',last:'backup',display:'svc-backup',upn:'svc.backup@corp.local',ou:'Service Accounts',type:'svc',title:'Backup Service',phone:'N/A',groups:['Service Accounts','Backup Operators'],status:'enabled',locked:false,lastLogon:'Today 02:00',pwExpiry:'Never',created:'2020-01-01'},
+  {id:12,first:'svc',last:'monitor',display:'svc-monitor',upn:'svc.monitor@corp.local',ou:'Service Accounts',type:'svc',title:'Monitoring Service',phone:'N/A',groups:['Service Accounts','Read Only'],status:'enabled',locked:false,lastLogon:'Today 03:30',pwExpiry:'Never',created:'2020-01-01'},
+];
+
+let selectedId = null, ouFilter = 'all', counter = users.length, editingId = null, resetTargetId = null;
+let logLines = [], selectedRows = new Set();
+
+function setOU(ou, el){
+  ouFilter = ou;
+  document.querySelectorAll('.ou-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('ou-label').textContent = ou === 'all' ? 'All OUs' : ou;
+  renderUsers();
+}
+
+function setView(v, el){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  if(v !== 'users') { showToast('info','ℹ This demo shows the Users console only.'); return; }
+}
+
+function getFiltered(){
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  return users.filter(u=>{
+    if(ouFilter !== 'all' && u.ou !== ouFilter) return false;
+    if(q && !u.display.toLowerCase().includes(q) && !u.upn.toLowerCase().includes(q) && !u.ou.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderUsers(){
+  const filtered = getFiltered();
+  updateStats();
+  document.getElementById('userCount').textContent = filtered.length + ' object' + (filtered.length!==1?'s':'');
+  const tbody = document.getElementById('userTable');
+  const empty = document.getElementById('emptyState');
+  if(!filtered.length){ tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  const typeTags = {admin:'tag-admin',user:'tag-user',svc:'tag-svc'};
+  const typeLabel = {admin:'Admin',user:'User',svc:'Service'};
+  tbody.innerHTML = filtered.map(u=>`
+    <tr class="${selectedId===u.id?'selected':''}" onclick="selectUser(${u.id})">
+      <td onclick="event.stopPropagation()">
+        <input type="checkbox" ${selectedRows.has(u.id)?'checked':''} onchange="toggleRow(${u.id},this)" style="accent-color:var(--accent)">
+      </td>
+      <td>
+        <div class="user-cell">
+          <div class="avatar" style="background:${avatarColor(u.display)}22;color:${avatarColor(u.display)}">${initials(u.display)}</div>
+          <div><div class="user-name">${u.display}</div><div class="user-upn">${u.title}</div></div>
+        </div>
+      </td>
+      <td class="mono">${u.upn}</td>
+      <td><span style="font-size:11px;color:var(--text2)">${u.ou}</span></td>
+      <td><span class="tag ${typeTags[u.type]}">${typeLabel[u.type]}</span></td>
+      <td>
+        <span class="status-dot">
+          <span class="dot ${u.status==='enabled'?(u.locked?'dot-amber':'dot-green'):'dot-red'}"></span>
+          ${u.locked?'Locked Out':u.status==='enabled'?'Enabled':'Disabled'}
+        </span>
+      </td>
+      <td class="mono">${u.lastLogon}</td>
+      <td onclick="event.stopPropagation()" style="white-space:nowrap">
+        <button class="btn btn-ghost btn-sm" onclick="openEdit(${u.id})" title="Edit">✏️</button>
+        <button class="btn btn-ghost btn-sm" onclick="openResetPw(${u.id})" title="Reset Password">🔑</button>
+        ${u.status==='enabled'
+          ? `<button class="btn btn-danger btn-sm" onclick="toggleUser(${u.id},'disable')" title="Disable">🚫</button>`
+          : `<button class="btn btn-success btn-sm" onclick="toggleUser(${u.id},'enable')" title="Enable">✅</button>`}
+        ${u.locked ? `<button class="btn btn-amber btn-sm" onclick="unlockUser(${u.id})" title="Unlock">🔓</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function updateStats(){
+  document.getElementById('ss-enabled').textContent = users.filter(u=>u.status==='enabled'&&!u.locked).length;
+  document.getElementById('ss-disabled').textContent = users.filter(u=>u.status==='disabled').length;
+  document.getElementById('ss-locked').textContent = users.filter(u=>u.locked).length;
+  document.getElementById('ss-admins').textContent = users.filter(u=>u.type==='admin').length;
+  document.getElementById('nb-users').textContent = users.length;
+}
+
+function selectUser(id){
+  selectedId = id;
+  renderUsers();
+  const u = users.find(x=>x.id===id);
+  const c = avatarColor(u.display);
+  const typeTags = {admin:'tag-admin',user:'tag-user',svc:'tag-svc'};
+  const typeLabel = {admin:'Administrator',user:'Standard User',svc:'Service Account'};
+  document.getElementById('detailPanel').innerHTML = `
+    <div class="dp-header">
+      <div class="dp-avatar-row">
+        <div class="dp-avatar" style="background:${c}22;color:${c}">${initials(u.display)}</div>
+        <div>
+          <div class="dp-name">${u.display}</div>
+          <div class="dp-upn">${u.upn}</div>
+        </div>
+      </div>
+      <div class="dp-badges">
+        <span class="tag ${typeTags[u.type]}">${typeLabel[u.type]}</span>
+        <span class="tag ${u.status==='enabled'?(u.locked?'tag-disabled':'tag-user'):'tag-disabled'}">${u.locked?'Locked':u.status==='enabled'?'Enabled':'Disabled'}</span>
+      </div>
+    </div>
+    <div class="dp-body">
+      <div class="dp-section">
+        <div class="dp-sec-title">Account</div>
+        <div class="dp-field"><span class="dp-key">UPN</span><span class="dp-val">${u.upn}</span></div>
+        <div class="dp-field"><span class="dp-key">OU</span><span class="dp-val">${u.ou}</span></div>
+        <div class="dp-field"><span class="dp-key">PW Expires</span><span class="dp-val">${u.pwExpiry}</span></div>
+        <div class="dp-field"><span class="dp-key">Last Logon</span><span class="dp-val">${u.lastLogon}</span></div>
+        <div class="dp-field"><span class="dp-key">Created</span><span class="dp-val">${u.created}</span></div>
+      </div>
+      <div class="dp-section">
+        <div class="dp-sec-title">Contact</div>
+        <div class="dp-field"><span class="dp-key">Job Title</span><span class="dp-val">${u.title}</span></div>
+        <div class="dp-field"><span class="dp-key">Phone</span><span class="dp-val">${u.phone}</span></div>
+      </div>
+      <div class="dp-section">
+        <div class="dp-sec-title">Group Memberships</div>
+        <div style="padding-top:4px">${u.groups.map(g=>`<span class="group-chip">${g}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div class="dp-actions">
+      <div class="dp-actions-row">
+        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="openEdit(${u.id})">✏️ Edit</button>
+        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="openResetPw(${u.id})">🔑 Reset PW</button>
+      </div>
+      <div class="dp-actions-row">
+        ${u.status==='enabled'
+          ?`<button class="btn btn-danger btn-sm" style="flex:1" onclick="toggleUser(${u.id},'disable')">🚫 Disable</button>`
+          :`<button class="btn btn-success btn-sm" style="flex:1" onclick="toggleUser(${u.id},'enable')">✅ Enable</button>`}
+        ${u.locked
+          ?`<button class="btn btn-amber btn-sm" style="flex:1" onclick="unlockUser(${u.id})">🔓 Unlock</button>`
+          :`<button class="btn btn-ghost btn-sm" style="flex:1" onclick="deleteUser(${u.id})" style="color:var(--red)">🗑️ Delete</button>`}
+      </div>
+    </div>
+  `;
+}
+
+function toggleUser(id, action){
+  const u = users.find(x=>x.id===id);
+  u.status = action==='disable'?'disabled':'enabled';
+  if(action==='enable') u.locked=false;
+  addLog(action==='disable'?'warn':'success', `User "${u.display}" ${action}d`);
+  showToast(action==='disable'?'warn':'success', `${action==='disable'?'🚫':'✅'} ${u.display} ${action}d`);
+  if(selectedId===id) selectUser(id); else renderUsers();
+}
+
+function unlockUser(id){
+  const u = users.find(x=>x.id===id);
+  u.locked=false;
+  addLog('success', `Account unlocked: ${u.display}`);
+  showToast('success',`🔓 ${u.display} unlocked`);
+  if(selectedId===id) selectUser(id); else renderUsers();
+}
+
+function deleteUser(id){
+  if(!confirm('Are you sure you want to delete this user? This cannot be undone.')) return;
+  const u = users.find(x=>x.id===id);
+  addLog('error',`User deleted: ${u.display} (${u.upn})`);
+  users = users.filter(x=>x.id!==id);
+  selectedId=null;
+  document.getElementById('detailPanel').innerHTML=`<div class="detail-empty"><div class="de-icon">👤</div><p>Select a user to view details</p></div>`;
+  showToast('error',`🗑️ ${u.display} deleted`);
+  renderUsers();
+}
+
+function openNewUser(){
+  editingId=null;
+  document.getElementById('modalTitle').textContent='New User';
+  document.getElementById('saveBtn').textContent='Create User';
+  ['f-first','f-last','f-display','f-upn','f-title','f-phone','f-groups','f-pw'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-ou').value='IT';
+  document.getElementById('f-type').value='user';
+  document.getElementById('userModal').classList.add('open');
+  setTimeout(()=>document.getElementById('f-first').focus(),100);
+}
+
+function openEdit(id){
+  editingId=id;
+  const u=users.find(x=>x.id===id);
+  document.getElementById('modalTitle').textContent='Edit User';
+  document.getElementById('saveBtn').textContent='Save Changes';
+  document.getElementById('f-first').value=u.first;
+  document.getElementById('f-last').value=u.last;
+  document.getElementById('f-display').value=u.display;
+  document.getElementById('f-upn').value=u.upn;
+  document.getElementById('f-ou').value=u.ou;
+  document.getElementById('f-type').value=u.type;
+  document.getElementById('f-title').value=u.title;
+  document.getElementById('f-phone').value=u.phone;
+  document.getElementById('f-groups').value=u.groups.join(', ');
+  document.getElementById('f-pw').value='';
+  document.getElementById('pwField').style.display='none';
+  document.getElementById('userModal').classList.add('open');
+}
+
+function saveUser(){
+  const first=document.getElementById('f-first').value.trim();
+  const last=document.getElementById('f-last').value.trim();
+  if(!first||!last){alert('First and last name are required.');return;}
+  const display=document.getElementById('f-display').value.trim()||`${first} ${last}`;
+  const upn=document.getElementById('f-upn').value.trim()||(first[0].toLowerCase()+'.'+last.toLowerCase().replace(/\s/g,'')+'@corp.local');
+  const groups=document.getElementById('f-groups').value.split(',').map(g=>g.trim()).filter(Boolean);
+  if(groups.length===0) groups.push('Domain Users');
+
+  if(editingId){
+    const u=users.find(x=>x.id===editingId);
+    Object.assign(u,{first,last,display,upn,ou:document.getElementById('f-ou').value,type:document.getElementById('f-type').value,title:document.getElementById('f-title').value,phone:document.getElementById('f-phone').value,groups});
+    addLog('info',`User modified: ${display}`);
+    showToast('info',`✏️ ${display} updated`);
+    if(selectedId===editingId) selectUser(editingId);
+  } else {
+    counter++;
+    const pw=document.getElementById('f-pw').value||generatePw();
+    users.unshift({id:counter,first,last,display,upn,ou:document.getElementById('f-ou').value,type:document.getElementById('f-type').value,title:document.getElementById('f-title').value,phone:document.getElementById('f-phone').value||'N/A',groups,status:'enabled',locked:false,lastLogon:'Never',pwExpiry:'90 days',created:new Date().toISOString().slice(0,10)});
+    addLog('success',`New user created: ${display} (${upn}) | Temp PW: ${pw}`);
+    showToast('success',`✅ ${display} created — temp PW: ${pw}`);
+  }
+  closeModal('userModal');
+  document.getElementById('pwField').style.display='';
+  renderUsers();
+}
+
+function openResetPw(id){
+  resetTargetId=id;
+  const u=users.find(x=>x.id===id);
+  document.getElementById('pw-for').textContent=u.display;
+  document.getElementById('pw-custom').value='';
+  genPassword();
+  document.getElementById('pwModal').classList.add('open');
+}
+
+function generatePw(){
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%';
+  let pw='';
+  for(let i=0;i<12;i++) pw+=chars[Math.floor(Math.random()*chars.length)];
+  return pw;
+}
+function genPassword(){ document.getElementById('pw-gen').textContent=generatePw(); }
+
+function applyReset(){
+  const u=users.find(x=>x.id===resetTargetId);
+  const pw=document.getElementById('pw-custom').value.trim()||document.getElementById('pw-gen').textContent;
+  const mustChange=document.getElementById('pw-mustchange').checked;
+  u.pwExpiry=mustChange?'Must change':'90 days';
+  addLog('warn',`Password reset: ${u.display} | Must change: ${mustChange}`);
+  showToast('warn',`🔑 Password reset for ${u.display}`);
+  closeModal('pwModal');
+  if(selectedId===resetTargetId) selectUser(resetTargetId);
+  renderUsers();
+}
+
+function bulkEnable(){
+  if(!selectedRows.size){showToast('warn','⚠ Select users first');return;}
+  selectedRows.forEach(id=>{const u=users.find(x=>x.id===id);if(u){u.status='enabled';u.locked=false;}});
+  addLog('success',`Bulk enable: ${selectedRows.size} users`);
+  showToast('success',`✅ ${selectedRows.size} users enabled`);
+  selectedRows.clear(); renderUsers();
+}
+function bulkDisable(){
+  if(!selectedRows.size){showToast('warn','⚠ Select users first');return;}
+  selectedRows.forEach(id=>{const u=users.find(x=>x.id===id);if(u) u.status='disabled';});
+  addLog('warn',`Bulk disable: ${selectedRows.size} users`);
+  showToast('warn',`🚫 ${selectedRows.size} users disabled`);
+  selectedRows.clear(); renderUsers();
+}
+
+function toggleRow(id,el){
+  if(el.checked) selectedRows.add(id); else selectedRows.delete(id);
+}
+function toggleSelectAll(el){
+  getFiltered().forEach(u=>{
+    if(el.checked) selectedRows.add(u.id); else selectedRows.delete(u.id);
+  });
+  renderUsers();
+}
+
+function exportCSV(){
+  const hdr=['Display Name','UPN','OU','Type','Status','Locked','Last Logon','Created'];
+  const rows=users.map(u=>[u.display,u.upn,u.ou,u.type,u.status,u.locked?'Yes':'No',u.lastLogon,u.created]);
+  const csv=[hdr.join(','),...rows.map(r=>r.map(v=>`"${v}"`).join(','))].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='ad_users.csv'; a.click();
+  showToast('info','⬇ CSV exported');
+}
+
+function addLog(type, msg){
+  logLines.unshift({type,msg,time:fmtTime()});
+  if(logLines.length>50) logLines.pop();
+  const lb=document.getElementById('logBody');
+  lb.innerHTML=logLines.map(l=>`<div class="log-line ${l.type}"><span class="log-time">${l.time}</span><span class="log-msg">${l.msg}</span></div>`).join('');
+}
+
+function clearLog(){ logLines=[]; document.getElementById('logBody').innerHTML=''; }
+
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+  document.getElementById('pwField').style.display='';
+}
+
+let toastTimer;
+function showToast(type,msg){
+  const t=document.getElementById('toast');
+  t.className='toast '+type;
+  t.textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',function(e){if(e.target===this) closeModal(this.id);}));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('.modal-bg.open').forEach(m=>closeModal(m.id));
+  if(e.key==='n'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA') openNewUser();
+});
+
+// Boot log
+addLog('info','AD Manager console initialized — corp.local');
+addLog('success','Connected to domain controller DC01.corp.local');
+addLog('info','Schema loaded: 12 user objects, 6 groups, 8 computers');
+
+renderUsers();
+</script>
+</body>
+</html>
